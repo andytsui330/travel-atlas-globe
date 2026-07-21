@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">範例東京旅行封面</title>
+  <desc id="desc">完全虛構、只供介面示範使用的東京夜景插圖</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07162d"/>
+      <stop offset="0.55" stop-color="#243761"/>
+      <stop offset="1" stop-color="#f08a72"/>
+    </linearGradient>
+    <linearGradient id="tower" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff6d7"/>
+      <stop offset="1" stop-color="#f35b45"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <circle cx="1260" cy="180" r="76" fill="#ffd166" opacity=".9"/>
+  <g fill="#ffffff" opacity=".75">
+    <circle cx="180" cy="150" r="3"/><circle cx="310" cy="95" r="2"/><circle cx="520" cy="175" r="4"/>
+    <circle cx="1050" cy="90" r="3"/><circle cx="1420" cy="310" r="2"/><circle cx="910" cy="235" r="3"/>
+  </g>
+  <path d="M0 670 L165 595 L295 650 L445 545 L610 630 L760 520 L920 610 L1080 505 L1240 590 L1395 485 L1600 565 V900 H0Z" fill="#0a1327"/>
+  <g fill="#111c34">
+    <rect x="0" y="625" width="180" height="275"/><rect x="205" y="690" width="150" height="210"/>
+    <rect x="390" y="610" width="190" height="290"/><rect x="1120" y="640" width="185" height="260"/>
+    <rect x="1340" y="590" width="260" height="310"/>
+  </g>
+  <g fill="#ffd166" opacity=".85">
+    <rect x="35" y="680" width="24" height="10"/><rect x="88" y="715" width="24" height="10"/><rect x="245" y="740" width="24" height="10"/>
+    <rect x="440" y="675" width="28" height="11"/><rect x="500" y="720" width="28" height="11"/><rect x="1170" y="705" width="26" height="10"/>
+    <rect x="1400" y="655" width="28" height="11"/><rect x="1490" y="720" width="28" height="11"/>
+  </g>
+  <g transform="translate(800 180)">
+    <path d="M0 0 L44 460 H-44Z" fill="url(#tower)"/>
+    <path d="M-145 458 H145 L105 505 H-105Z" fill="#f35b45"/>
+    <path d="M-100 330 H100 L80 365 H-80Z" fill="#fff6d7"/>
+    <path d="M-78 505 H78 L105 720 H-105Z" fill="#f35b45"/>
+    <path d="M-54 505 H54 L70 720 H-70Z" fill="#fff6d7" opacity=".9"/>
+  </g>
+  <text x="70" y="815" fill="#ffffff" font-family="system-ui, sans-serif" font-size="58" font-weight="700" letter-spacing="8">SAMPLE TOKYO</text>
+  <text x="74" y="860" fill="#dbe8ff" font-family="system-ui, sans-serif" font-size="24" letter-spacing="4">FICTIONAL DEMO TRIP</text>
+</svg>

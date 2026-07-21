@@ -1,0 +1,14 @@
+{
+  "name": "travel-atlas-globe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Build an offline 3D travel globe from Markdown notes.",
+  "type": "module",
+  "scripts": {
+    "build": "node globe/build.mjs",
+    "verify": "node globe/doctor.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

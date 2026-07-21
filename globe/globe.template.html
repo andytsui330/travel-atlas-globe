@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" style="overflow:hidden">
+<head>
+<meta charset="utf-8">
+<title>Travel Atlas Globe</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --gold: #ffd166; --cyan: #4cc9f0; --bg: #05070f;
+    --panel-bg: rgba(13, 17, 28, .82); --panel-border: rgba(255, 209, 102, .22);
+    --text-dim: #8b93a5;
+    --r-east-asia: #ffd166; --r-se-asia: #4cc9f0; --r-south-asia: #f77f00;
+    --r-europe: #a78bfa; --r-middle-east: #e0704f; --r-africa: #84a53d;
+    --r-americas: #34d399; --r-oceania: #fb7185; --r-other: #94a3b8;
+    --list-width: 280px;   /* 右側清單寬度，可由拖曳把手即時調整 */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body {
+    background: var(--bg); overflow: hidden; color: #eee;
+    font-family: "SF Mono", "Consolas", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  }
+  #globe { width: 100vw; height: 100vh; overflow: hidden; }
+  #globe canvas { display: block; }
+  .panel {
+    background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 14px;
+    backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  }
+  .caps { text-transform: uppercase; letter-spacing: 1.5px; }
+
+  /* ── 左上：標題 ── */
+  #title-block { position: fixed; top: 20px; left: 22px; z-index: 5; pointer-events: none; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+  #title-block h1 { font-size: 19px; letter-spacing: 3px; font-weight: 700; }
+  #title-block p { font-size: 10.5px; color: var(--text-dim); margin-top: 3px; letter-spacing: 1px; }
+
+  /* ── 右上：統計數字 ── */
+  #stat-row { position: fixed; top: 20px; right: 20px; z-index: 5; display: flex; gap: 26px; pointer-events: none; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+  #stat-row .stat { text-align: right; }
+  #stat-row .num { font-size: 26px; font-weight: 700; color: var(--gold); line-height: 1; }
+  #stat-row .num.alt { color: var(--cyan); }
+  #stat-row .lbl { font-size: 9.5px; color: var(--text-dim); margin-top: 3px; }
+
+  /* ── 左側：Regions + Yearly 面板 ── */
+  #dashboard { position: fixed; top: 66px; left: 20px; z-index: 5; width: 236px; display: flex; flex-direction: column; gap: 10px; }
+  .dash-card { padding: 14px 16px; }
+  .dash-card h2 { font-size: 10.5px; color: var(--text-dim); letter-spacing: 1.5px; margin-bottom: 10px; }
+  #donut-row { display: flex; align-items: center; gap: 14px; }
+  #donut { width: 68px; height: 68px; border-radius: 50%; flex-shrink: 0; position: relative; }
+  #donut::after {
+    content: ""; position: absolute; inset: 13px; border-radius: 50%; background: #10131f;
+  }
+  #region-legend { flex: 1; font-size: 11px; }
+  #region-legend .leg-row { display: flex; align-items: center; gap: 6px; margin: 3px 0; white-space: nowrap; }
+  #region-legend .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  #region-legend .leg-name { flex: 1; color: #cbd2e0; overflow: hidden; text-overflow: ellipsis; }
+  #region-legend .leg-count { color: var(--text-dim); }
+  #yearly-bars { display: flex; align-items: flex-end; gap: 4px; height: 44px; }
+  #yearly-bars .ybar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  #yearly-bars .ybar { width: 100%; border-radius: 3px 3px 0 0; background: #2a3040; min-height: 3px; transition: height .3s; }
+  #yearly-bars .ybar.has { background: var(--gold); }
+  #yearly-bars .ylabel { font-size: 8px; color: var(--text-dim); margin-top: 4px; }
+
+  /* ── 右側：旅行清單 ── */
+  #list-panel { position: fixed; top: 20px; right: 20px; bottom: 20px; z-index: 6; width: var(--list-width); display: flex; flex-direction: column; }
+  #list-panel.with-stats { top: 74px; }
+  /* 拖曳把手：貼在清單面板左緣，左右拉動改變寬度 */
+  #list-resizer {
+    position: absolute; left: -7px; top: 0; bottom: 0; width: 14px; z-index: 7; cursor: ew-resize;
+    display: none; align-items: center; justify-content: center;
+  }
+  #list-resizer::before {
+    content: ""; width: 4px; height: 44px; border-radius: 4px; background: rgba(255, 209, 102, .3); transition: background .15s;
+  }
+  #list-resizer:hover::before, #list-resizer.dragging::before { background: var(--gold); }
+  #tabs { display: flex; flex-wrap: wrap; gap: 5px; padding: 12px 12px 0; }
+  #tabs .tab {
+    font-size: 10px; padding: 4px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12);
+    background: transparent; color: var(--text-dim); cursor: pointer; letter-spacing: .5px;
+  }
+  #tabs .tab.active { background: var(--gold); color: #14161f; border-color: var(--gold); font-weight: 700; }
+  #trip-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; scrollbar-width: none; -ms-overflow-style: none; }
+  #trip-list::-webkit-scrollbar, #card::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .trip-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px;
+    background: rgba(255,255,255,.03); cursor: pointer; transition: background .15s;
+  }
+  .trip-item:hover, .trip-item.active { background: rgba(255, 209, 102, .12); }
+  /* 國旗徽章：內嵌 SVG（不依賴系統字型，Windows/Mac 長相一致）*/
+  .flag-badge { display: inline-flex; flex-shrink: 0; }
+  .flag-badge svg {
+    display: block; width: 22px; height: 16px; border-radius: 3px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.15); flex-shrink: 0;
+  }
+  /* 國家代碼徽章：FLAGS 缺對應 SVG 時的文字備援 */
+  .code-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 26px; height: 19px; padding: 0 5px; border-radius: 5px; flex-shrink: 0;
+    background: rgba(255, 209, 102, .16); color: var(--gold);
+    font-size: 10.5px; font-weight: 700; letter-spacing: .5px;
+    font-family: "SF Mono", "Consolas", monospace;
+  }
+  .trip-item .ti-info { flex: 1; min-width: 0; }
+  .trip-item .ti-title { font-size: 12.5px; color: #eef1f7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trip-item .ti-meta { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+  .trip-item .ti-arrow {
+    flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255,255,255,.15);
+    background: transparent; color: var(--text-dim); font-size: 12px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+  }
+  .trip-item:hover .ti-arrow, .trip-item.active .ti-arrow { border-color: var(--gold); color: var(--gold); }
+
+  /* ── 底部提示 ── */
+  #hint { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 4; font-size: 10px; letter-spacing: 1.5px; color: var(--text-dim); pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
+
+  /* ── 地圖光點（扁平發光圓點，取代舊的凸起圓柱）── */
+  .marker { position: relative; width: 13px; height: 13px; border-radius: 50%; cursor: pointer; }
+  .marker .dot {
+    position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.85);
+    box-shadow: 0 0 10px 1px currentColor; transition: transform .15s ease;
+  }
+  .marker .pulse {
+    position: absolute; inset: -6px; border-radius: 50%; border: 1.5px solid currentColor;
+    opacity: .55; animation: pulse 2.2s ease-out infinite;
+  }
+  .marker:hover .dot { transform: scale(1.35); }
+  .marker.done { color: var(--gold); } .marker.done .dot { background: var(--gold); }
+  .marker.plan { color: var(--cyan); } .marker.plan .dot { background: var(--cyan); }
+  .marker.aggregate { width: 18px; height: 18px; color: #ff9a54; } .marker.aggregate .dot { background: #ff9a54; }
+  @keyframes pulse { 0% { transform: scale(.6); opacity: .55; } 100% { transform: scale(2.1); opacity: 0; } }
+
+  /* ── 旅行卡片 ── */
+  #card {
+    position: fixed; top: 50%; right: calc(var(--list-width) + 36px); transform: translateY(-50%) translateX(20px);
+    width: 300px; max-height: 82vh; overflow-y: auto; z-index: 10; scrollbar-width: none; -ms-overflow-style: none;
+    opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease;
+  }
+  #card.show { opacity: 1; pointer-events: auto; transform: translateY(-50%) translateX(0); }
+  #card .coord-row {
+    display: flex; align-items: center; justify-content: space-between; padding: 10px 14px;
+    font-size: 10px; letter-spacing: 1px; color: var(--text-dim);
+  }
+  #card .close { width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(255,255,255,.08); color: #fff; font-size: 13px; cursor: pointer; }
+  #card .cover { width: 100%; height: 180px; object-fit: cover; display: block; background: #1a2030; }
+  #card .body { padding: 14px 16px 16px; }
+  #card .title-row { display: flex; align-items: center; gap: 8px; }
+  #card h2 { font-size: 17px; color: #f4f6fa; }
+  #card .date { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+  #card .row { display: flex; gap: 8px; font-size: 12.5px; margin: 5px 0; line-height: 1.5; }
+  #card .row .k { color: #7b8494; flex: 0 0 50px; }
+  #card .stars { color: var(--gold); letter-spacing: 2px; font-size: 13px; }
+  #card .highlight { margin: 10px 0 4px; padding: 10px 12px; background: rgba(255, 209, 102, .07); border-left: 2px solid var(--gold); border-radius: 4px; font-size: 12.5px; line-height: 1.6; color: #d8dce6; }
+  #card .badge { display: inline-block; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; margin-left: 4px; vertical-align: 2px; background: rgba(76, 201, 240, .18); color: var(--cyan); }
+  #card .card-footer { display: flex; justify-content: flex-end; padding: 4px 16px 14px; }
+  #card .arrow-btn {
+    width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--gold); background: transparent;
+    color: var(--gold); font-size: 17px; cursor: pointer; text-decoration: none; display: flex; align-items: center; justify-content: center;
+    transition: background .15s;
+  }
+  #card .arrow-btn:hover { background: var(--gold); color: #14161f; }
+</style>
+</head>
+<body style="overflow:hidden">
+<div id="title-block">
+  <h1>🌏 TRAVEL ATLAS</h1>
+  <p class="caps">Your Travel Atlas · Obsidian Vault</p>
+</div>
+
+<div id="stat-row">
+  <div class="stat"><div class="num" id="s-trips">0</div><div class="lbl caps">Trips</div></div>
+  <div class="stat"><div class="num alt" id="s-countries">0</div><div class="lbl caps">Countries</div></div>
+  <div class="stat"><div class="num" id="s-years">0</div><div class="lbl caps" id="s-years-lbl">Years · since —</div></div>
+</div>
+
+<div id="dashboard">
+  <div class="dash-card panel">
+    <h2 class="caps">Regions · Distribution</h2>
+    <div id="donut-row">
+      <div id="donut"></div>
+      <div id="region-legend"></div>
+    </div>
+  </div>
+  <div class="dash-card panel">
+    <h2 class="caps" id="yearly-title">Yearly Footprint</h2>
+    <div id="yearly-bars"></div>
+  </div>
+</div>
+
+<div id="list-panel" class="panel with-stats">
+  <div id="list-resizer" title="拖曳調整清單寬度"></div>
+  <div id="tabs"></div>
+  <div id="trip-list"></div>
+</div>
+
+<div id="hint" class="caps">Drag to rotate · click a marker to open its note</div>
+<div id="globe"></div>
+
+<div id="card" class="panel">
+  <div class="coord-row">
+    <span id="c-coord"></span>
+    <button class="close" onclick="hideCard()">✕</button>
+  </div>
+  <img class="cover" id="c-cover" alt="" style="display:none">
+  <div class="body">
+    <div class="title-row">
+      <span id="c-flag"></span>
+      <h2 id="c-title"></h2>
+      <span id="c-plan-badge" class="badge" style="display:none">規劃中</span>
+    </div>
+    <div class="date" id="c-date"></div>
+    <div class="row" id="c-rating-row"><span class="k">推薦</span><span id="c-rating" class="stars"></span></div>
+    <div class="row" id="c-cost-row"><span class="k">花費</span><span id="c-cost"></span></div>
+    <div class="row" id="c-flights-row"><span class="k">航班</span><span id="c-flights"></span></div>
+    <div class="highlight" id="c-highlight"></div>
+  </div>
+  <div class="card-footer">
+    <a id="c-note" class="arrow-btn">↗</a>
+  </div>
+</div>
+
+<!--INJECT:GLOBE_LIB-->
+<!--INJECT:TEXTURES-->
+<!--INJECT:CONFIG-->
+<!--INJECT:TRIPS-->
+<!--INJECT:FLAGS-->
+<script>
+const VAULT_NAME = String(window.TRAVEL_ATLAS_CONFIG?.vaultName || "").trim();
+const VAULT_FOLDER = String(window.TRAVEL_ATLAS_CONFIG?.vaultFolder || "")
+  .trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+const normalizedNotePath = notePath => String(notePath || "").replace(/\\/g, "/").replace(/^\/+/, "");
+const browserNoteHref = notePath => `../${normalizedNotePath(notePath).split("/").map(encodeURIComponent).join("/")}`;
+const obsidianNotePath = notePath => [VAULT_FOLDER, normalizedNotePath(notePath)].filter(Boolean).join("/");
+const noteHref = notePath => VAULT_NAME
+  ? `obsidian://open?vault=${encodeURIComponent(VAULT_NAME)}&file=${encodeURIComponent(obsidianNotePath(notePath))}`
+  : browserNoteHref(notePath);
+const noteLinkTitle = () => VAULT_NAME ? "在 Obsidian 開啟遊記" : "在新分頁開啟 Markdown 遊記";
+const noteLinkExtraAttrs = () => VAULT_NAME ? "" : ' target="_blank" rel="noopener"';
+const TW_CENTER = { lat: 23.7, lng: 120.96 };
+const TW_AGG_ALTITUDE = 1.1;
+
+// ── 國家 → 地區／國旗 對照表（之後有新國家就加一行）──
+const COUNTRY_META = {
+  "台灣": { code: "TW", region: "East Asia" }, "日本": { code: "JP", region: "East Asia" },
+  "韓國": { code: "KR", region: "East Asia" }, "中國": { code: "CN", region: "East Asia" },
+  "香港": { code: "HK", region: "East Asia" }, "澳門": { code: "MO", region: "East Asia" },
+  "菲律賓": { code: "PH", region: "SE Asia" }, "泰國": { code: "TH", region: "SE Asia" },
+  "越南": { code: "VN", region: "SE Asia" }, "新加坡": { code: "SG", region: "SE Asia" },
+  "馬來西亞": { code: "MY", region: "SE Asia" }, "印尼": { code: "ID", region: "SE Asia" },
+  "柬埔寨": { code: "KH", region: "SE Asia" }, "寮國": { code: "LA", region: "SE Asia" },
+  "緬甸": { code: "MM", region: "SE Asia" },
+  "印度": { code: "IN", region: "South Asia" }, "尼泊爾": { code: "NP", region: "South Asia" },
+  "斯里蘭卡": { code: "LK", region: "South Asia" },
+  "法國": { code: "FR", region: "Europe" }, "德國": { code: "DE", region: "Europe" },
+  "義大利": { code: "IT", region: "Europe" }, "西班牙": { code: "ES", region: "Europe" },
+  "荷蘭": { code: "NL", region: "Europe" }, "比利時": { code: "BE", region: "Europe" },
+  "瑞士": { code: "CH", region: "Europe" }, "英國": { code: "GB", region: "Europe" },
+  "葡萄牙": { code: "PT", region: "Europe" }, "希臘": { code: "GR", region: "Europe" },
+  "奧地利": { code: "AT", region: "Europe" }, "捷克": { code: "CZ", region: "Europe" },
+  "美國": { code: "US", region: "Americas" }, "加拿大": { code: "CA", region: "Americas" },
+  "墨西哥": { code: "MX", region: "Americas" },
+  "澳洲": { code: "AU", region: "Oceania" }, "紐西蘭": { code: "NZ", region: "Oceania" },
+  // 以下為開源預先收錄的常見國家（尚無旅行紀錄，供未來新增行程直接使用）
+  "蒙古": { code: "MN", region: "East Asia" },
+  "汶萊": { code: "BN", region: "SE Asia" }, "東帝汶": { code: "TL", region: "SE Asia" },
+  "孟加拉": { code: "BD", region: "South Asia" }, "巴基斯坦": { code: "PK", region: "South Asia" },
+  "馬爾地夫": { code: "MV", region: "South Asia" }, "不丹": { code: "BT", region: "South Asia" },
+  "阿富汗": { code: "AF", region: "South Asia" },
+  "愛爾蘭": { code: "IE", region: "Europe" }, "瑞典": { code: "SE", region: "Europe" },
+  "挪威": { code: "NO", region: "Europe" }, "丹麥": { code: "DK", region: "Europe" },
+  "芬蘭": { code: "FI", region: "Europe" }, "冰島": { code: "IS", region: "Europe" },
+  "波蘭": { code: "PL", region: "Europe" }, "匈牙利": { code: "HU", region: "Europe" },
+  "羅馬尼亞": { code: "RO", region: "Europe" }, "保加利亞": { code: "BG", region: "Europe" },
+  "克羅埃西亞": { code: "HR", region: "Europe" }, "斯洛維尼亞": { code: "SI", region: "Europe" },
+  "斯洛伐克": { code: "SK", region: "Europe" }, "愛沙尼亞": { code: "EE", region: "Europe" },
+  "拉脫維亞": { code: "LV", region: "Europe" }, "立陶宛": { code: "LT", region: "Europe" },
+  "俄羅斯": { code: "RU", region: "Europe" }, "烏克蘭": { code: "UA", region: "Europe" },
+  "賽普勒斯": { code: "CY", region: "Europe" }, "馬爾他": { code: "MT", region: "Europe" },
+  "盧森堡": { code: "LU", region: "Europe" }, "摩納哥": { code: "MC", region: "Europe" },
+  "安道爾": { code: "AD", region: "Europe" }, "聖馬利諾": { code: "SM", region: "Europe" },
+  "梵蒂岡": { code: "VA", region: "Europe" }, "塞爾維亞": { code: "RS", region: "Europe" },
+  "波士尼亞": { code: "BA", region: "Europe" }, "阿爾巴尼亞": { code: "AL", region: "Europe" },
+  "以色列": { code: "IL", region: "Middle East" }, "阿拉伯聯合大公國": { code: "AE", region: "Middle East" },
+  "沙烏地阿拉伯": { code: "SA", region: "Middle East" }, "卡達": { code: "QA", region: "Middle East" },
+  "科威特": { code: "KW", region: "Middle East" }, "巴林": { code: "BH", region: "Middle East" },
+  "阿曼": { code: "OM", region: "Middle East" }, "約旦": { code: "JO", region: "Middle East" },
+  "黎巴嫩": { code: "LB", region: "Middle East" }, "伊拉克": { code: "IQ", region: "Middle East" },
+  "伊朗": { code: "IR", region: "Middle East" }, "土耳其": { code: "TR", region: "Middle East" },
+  "埃及": { code: "EG", region: "Africa" }, "摩洛哥": { code: "MA", region: "Africa" },
+  "南非": { code: "ZA", region: "Africa" }, "肯亞": { code: "KE", region: "Africa" },
+  "坦尚尼亞": { code: "TZ", region: "Africa" }, "奈及利亞": { code: "NG", region: "Africa" },
+  "迦納": { code: "GH", region: "Africa" }, "衣索比亞": { code: "ET", region: "Africa" },
+  "突尼西亞": { code: "TN", region: "Africa" }, "阿爾及利亞": { code: "DZ", region: "Africa" },
+  "模里西斯": { code: "MU", region: "Africa" }, "塞席爾": { code: "SC", region: "Africa" },
+  "巴西": { code: "BR", region: "Americas" }, "阿根廷": { code: "AR", region: "Americas" },
+  "智利": { code: "CL", region: "Americas" }, "秘魯": { code: "PE", region: "Americas" },
+  "哥倫比亞": { code: "CO", region: "Americas" }, "古巴": { code: "CU", region: "Americas" },
+  "哥斯大黎加": { code: "CR", region: "Americas" }, "巴拿馬": { code: "PA", region: "Americas" },
+  "委內瑞拉": { code: "VE", region: "Americas" }, "厄瓜多": { code: "EC", region: "Americas" },
+  "玻利維亞": { code: "BO", region: "Americas" }, "烏拉圭": { code: "UY", region: "Americas" },
+  "瓜地馬拉": { code: "GT", region: "Americas" }, "宏都拉斯": { code: "HN", region: "Americas" },
+  "尼加拉瓜": { code: "NI", region: "Americas" }, "多明尼加": { code: "DO", region: "Americas" },
+  "牙買加": { code: "JM", region: "Americas" },
+  "斐濟": { code: "FJ", region: "Oceania" }, "巴布亞紐幾內亞": { code: "PG", region: "Oceania" },
+  "薩摩亞": { code: "WS", region: "Oceania" }, "東加": { code: "TO", region: "Oceania" },
+  "關島": { code: "GU", region: "Oceania" },
+  "哈薩克": { code: "KZ", region: "Other" }, "烏茲別克": { code: "UZ", region: "Other" },
+};
+const REGION_ORDER = ["East Asia", "SE Asia", "South Asia", "Europe", "Middle East", "Africa", "Americas", "Oceania", "Other"];
+const REGION_COLOR = {
+  "East Asia": "var(--r-east-asia)", "SE Asia": "var(--r-se-asia)", "South Asia": "var(--r-south-asia)",
+  "Europe": "var(--r-europe)", "Middle East": "var(--r-middle-east)", "Africa": "var(--r-africa)",
+  "Americas": "var(--r-americas)", "Oceania": "var(--r-oceania)", "Other": "var(--r-other)",
+};
+function regionOf(country) { return (COUNTRY_META[country] || {}).region || "Other"; }
+// 國家代碼（PH/TW/JP…），查不到就用小圓點；當國旗 SVG 缺件時的文字備援
+function codeOf(country) { return (COUNTRY_META[country] || {}).code || "•"; }
+// 國旗徽章 HTML：優先用內嵌 SVG（不依賴系統字型，Windows/Mac 長相一致），
+// FLAGS 裡沒有對應代碼（例如新開源貢獻者加了國家但沒補 SVG）就退回文字徽章，版面不會壞
+function flagBadgeHtml(country) {
+  const code = (COUNTRY_META[country] || {}).code;
+  const svg = code && window.FLAGS && window.FLAGS[code];
+  if (svg) return `<span class="flag-badge">${svg}</span>`;
+  return `<span class="code-badge">${codeOf(country)}</span>`;
+}
+// 把 1–5 的評分畫成實心＋空心星星
+function stars(n) { n = Math.max(0, Math.min(5, Math.round(n || 0))); return "★".repeat(n) + "☆".repeat(5 - n); }
+
+const TRIPS = window.TRIPS || [];
+const twTrips = TRIPS.filter(t => t.country === "台灣");
+const otherTrips = TRIPS.filter(t => t.country !== "台灣");
+
+function pointsFor(altitude) {
+  if (twTrips.length >= 2 && altitude > TW_AGG_ALTITUDE) {
+    return [...otherTrips, {
+      aggregate: true, title: `台灣 ${twTrips.length} 趟旅行`,
+      lat: TW_CENTER.lat, lng: TW_CENTER.lng, status: "聚合",
+    }];
+  }
+  return TRIPS;
+}
+
+// ── 地球本體 ──
+const globe = Globe()(document.getElementById("globe"))
+  .globeImageUrl(window.TEXTURES.dayMap)
+  .bumpImageUrl(window.TEXTURES.topology)
+  .backgroundImageUrl(window.TEXTURES.nightSky)
+  .atmosphereColor("#8ec5ff")
+  .atmosphereAltitude(0.28)
+  .htmlElementsData(pointsFor(2.5))
+  .htmlLat("lat").htmlLng("lng").htmlAltitude(0.012)
+  .htmlElement(makeMarker)
+  .onGlobeClick(hideCard);
+
+function makeMarker(d) {
+  const el = document.createElement("div");
+  el.className = "marker " + (d.aggregate ? "aggregate" : (d.status === "規劃中" ? "plan" : "done"));
+  el.innerHTML = '<span class="pulse"></span><span class="dot"></span>';
+  el.style.pointerEvents = "auto";
+  // 用 pointerdown 直接觸發（不是 click）：地球會自轉，click 需要按下與放開落在同一點，
+  // 自轉中光點會移動導致 click 判定失敗；一按下就選取最可靠，stopPropagation 讓地球不把這當拖曳。
+  el.addEventListener("pointerdown", e => {
+    e.stopPropagation();
+    pauseThenResumeRotation();
+    if (d.aggregate) { globe.pointOfView({ ...TW_CENTER, altitude: 0.45 }, 1200); return; }
+    showCard(d);
+  });
+  return el;
+}
+
+let aggregated = true;
+globe.onZoom(pov => {
+  const shouldAgg = pov.altitude > TW_AGG_ALTITUDE;
+  if (shouldAgg !== aggregated) {
+    aggregated = shouldAgg;
+    globe.htmlElementsData(pointsFor(pov.altitude));
+  }
+});
+
+// 燈光：環境光為主、方向光極弱。這樣正對鏡頭的整個半球都均勻打亮、看得到完整球體，
+// 地球在畫面上才會「看起來」置中；否則方向光造成日夜面，暗的夜半球融進黑色太空，
+// 會讓人誤以為地球偏向一邊。（globe.gl 沒有全域暴露 THREE，走內建 .lights() 介面）
+const lights = globe.lights();
+lights.forEach(l => { l.intensity = l.type === "AmbientLight" ? 3.2 : 0.35; });
+globe.lights(lights);
+
+globe.pointOfView({ lat: 23.7, lng: 121, altitude: 2.2 }, 0);
+globe.controls().autoRotate = true;
+globe.controls().autoRotateSpeed = 0.55;
+
+// 自轉的暫停/恢復：任何互動（拖曳、滾輪、點光點、點清單）都先暫停自轉，
+// 閒置 15 秒沒有任何操作就自動恢復轉動，避免地球永遠停在原地。
+const IDLE_RESUME_MS = 15000;
+let idleTimer = null;
+function pauseThenResumeRotation() {
+  globe.controls().autoRotate = false;
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { globe.controls().autoRotate = true; }, IDLE_RESUME_MS);
+}
+const globeEl = document.getElementById("globe");
+["pointerdown", "wheel"].forEach(ev => globeEl.addEventListener(ev, pauseThenResumeRotation));
+
+// 視窗大小改變（含切換全螢幕）時，讓地球畫布重新填滿整個視窗並保持置中。
+// globe.gl 在某些容器（如 Obsidian 分頁）不會自動跟著縮放，手動同步最保險。
+function syncGlobeSize() {
+  globe.width(window.innerWidth).height(window.innerHeight);
+}
+window.addEventListener("resize", syncGlobeSize);
+syncGlobeSize();
+
+// 右側清單面板：拖曳左緣把手即時調整寬度（卡片位置靠 --list-width 連動）。
+(function enableListResize() {
+  const handle = document.getElementById("list-resizer");
+  const root = document.documentElement;
+  let dragging = false;
+  const clampWidth = px => Math.max(200, Math.min(560, px));
+  handle.addEventListener("pointerdown", e => {
+    dragging = true; handle.classList.add("dragging");
+    handle.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  handle.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    // 面板貼右緣，寬度 = 視窗右邊界(減去 20px margin) 到滑鼠的距離
+    const w = clampWidth(window.innerWidth - e.clientX - 20);
+    root.style.setProperty("--list-width", w + "px");
+  });
+  const stop = () => { dragging = false; handle.classList.remove("dragging"); };
+  handle.addEventListener("pointerup", stop);
+  handle.addEventListener("pointercancel", stop);
+})();
+
+// ── 統計面板 ──
+const doneTrips = TRIPS.filter(t => t.status !== "規劃中");
+const years = doneTrips.map(t => parseInt(String(t.dateStart).slice(0, 4), 10)).filter(Boolean);
+const firstYear = years.length ? Math.min(...years) : null;
+const nowYear = new Date().getFullYear();
+document.getElementById("s-trips").textContent = doneTrips.length;
+document.getElementById("s-countries").textContent = new Set(doneTrips.map(t => t.country).filter(Boolean)).size;
+document.getElementById("s-years").textContent = firstYear ? (nowYear - firstYear + 1) : 0;
+document.getElementById("s-years-lbl").textContent = firstYear ? `Years · since ${firstYear}` : "Years";
+
+// ── Regions distribution（甜甜圈＋圖例）──
+const regionCounts = {};
+doneTrips.forEach(t => { const r = regionOf(t.country); regionCounts[r] = (regionCounts[r] || 0) + 1; });
+const activeRegions = REGION_ORDER.filter(r => regionCounts[r]);
+if (activeRegions.length) {
+  let acc = 0;
+  const total = doneTrips.length;
+  const stops = activeRegions.map(r => {
+    const from = (acc / total) * 360; acc += regionCounts[r];
+    const to = (acc / total) * 360;
+    return `${REGION_COLOR[r]} ${from}deg ${to}deg`;
+  });
+  document.getElementById("donut").style.background = `conic-gradient(${stops.join(",")})`;
+  document.getElementById("region-legend").innerHTML = activeRegions.map(r =>
+    `<div class="leg-row"><span class="dot" style="background:${REGION_COLOR[r]}"></span><span class="leg-name">${r}</span><span class="leg-count">${regionCounts[r]}</span></div>`
+  ).join("");
+} else {
+  document.getElementById("region-legend").innerHTML = `<span style="color:var(--text-dim)">尚無資料</span>`;
+}
+
+// ── Yearly footprint（長條圖）──
+if (firstYear) {
+  const yearCounts = {};
+  years.forEach(y => { yearCounts[y] = (yearCounts[y] || 0) + 1; });
+  const maxCount = Math.max(...Object.values(yearCounts));
+  let bars = "";
+  for (let y = firstYear; y <= nowYear; y++) {
+    const c = yearCounts[y] || 0;
+    const h = c ? Math.max(10, Math.round((c / maxCount) * 44)) : 3;
+    bars += `<div class="ybar-wrap"><div class="ybar${c ? " has" : ""}" style="height:${h}px" title="${y}：${c} 趟"></div><div class="ylabel">'${String(y).slice(2)}</div></div>`;
+  }
+  document.getElementById("yearly-bars").innerHTML = bars;
+  document.getElementById("yearly-title").textContent = `Yearly Footprint · ${firstYear}–${nowYear}`;
+} else {
+  document.getElementById("yearly-bars").innerHTML = `<span style="color:var(--text-dim);font-size:11px">尚無資料</span>`;
+}
+
+// ── 右側旅行清單 ──
+const presentRegions = REGION_ORDER.filter(r => TRIPS.some(t => regionOf(t.country) === r));
+document.getElementById("tabs").innerHTML = ["All", ...presentRegions].map((r, i) =>
+  `<button class="tab${i === 0 ? " active" : ""}" data-region="${r}">${r}</button>`
+).join("");
+
+function renderList(filterRegion) {
+  const list = TRIPS.filter(t => filterRegion === "All" || regionOf(t.country) === filterRegion);
+  document.getElementById("trip-list").innerHTML = list.map(t => `
+    <div class="trip-item" data-note="${t.notePath}" data-lat="${t.lat}" data-lng="${t.lng}">
+      ${flagBadgeHtml(t.country)}
+      <div class="ti-info">
+        <div class="ti-title">${t.title}</div>
+        <div class="ti-meta">${String(t.dateStart).slice(0, 7).replace("-", ".")} · ${regionOf(t.country)}</div>
+      </div>
+      <a class="ti-arrow" href="${noteHref(t.notePath)}" title="${noteLinkTitle()}" aria-label="${noteLinkTitle()}：${t.title}"${noteLinkExtraAttrs()}>↗</a>
+    </div>
+  `).join("") || `<div style="padding:20px;text-align:center;color:var(--text-dim);font-size:12px">此分類尚無旅行</div>`;
+
+  document.querySelectorAll(".trip-item").forEach(el => {
+    const t = TRIPS.find(x => x.notePath === el.dataset.note);
+    el.addEventListener("click", e => {
+      // 點右側箭頭（真正的 <a> 連結）就讓它自己跳遊記，不要飛地球
+      if (e.target.closest(".ti-arrow")) return;
+      pauseThenResumeRotation();
+      globe.pointOfView({ lat: t.lat, lng: t.lng, altitude: 0.6 }, 1000);
+      showCard(t);
+    });
+  });
+}
+renderList("All");
+document.getElementById("tabs").addEventListener("click", e => {
+  if (!e.target.classList.contains("tab")) return;
+  document.querySelectorAll("#tabs .tab").forEach(b => b.classList.remove("active"));
+  e.target.classList.add("active");
+  renderList(e.target.dataset.region);
+});
+
+// ── 旅行卡片 ──
+function showCard(t) {
+  const $ = id => document.getElementById(id);
+  const cover = $("c-cover");
+  if (t.cover) { cover.src = t.cover; cover.style.display = "block"; } else { cover.style.display = "none"; }
+  $("c-coord").textContent = `${t.lat.toFixed(2)}°, ${t.lng.toFixed(2)}° · ${regionOf(t.country).toUpperCase()}`;
+  $("c-flag").innerHTML = flagBadgeHtml(t.country);
+  $("c-title").textContent = t.title;
+  $("c-plan-badge").style.display = t.status === "規劃中" ? "inline-block" : "none";
+  $("c-date").textContent = t.dateStart ? `${t.dateStart} ~ ${t.dateEnd || "?"}${t.days ? `（${t.days} 天）` : ""}` : "—";
+  // 評分：有填才顯示（1–5 星）
+  $("c-rating-row").style.display = t.rating ? "flex" : "none";
+  $("c-rating").textContent = stars(t.rating);
+  // 花費：有填才顯示，避免空白列
+  $("c-cost-row").style.display = t.costTotal != null ? "flex" : "none";
+  $("c-cost").textContent = t.costTotal != null ? `${t.costTotal.toLocaleString()} ${t.currency}` : "";
+  $("c-flights-row").style.display = t.flights.length ? "flex" : "none";
+  $("c-flights").innerHTML = t.flights.join("<br>");
+  const hl = $("c-highlight");
+  hl.style.display = t.highlight ? "block" : "none";
+  hl.textContent = t.highlight;
+  $("c-note").href = noteHref(t.notePath);
+  $("c-note").title = noteLinkTitle();
+  $("c-note").setAttribute("aria-label", `${noteLinkTitle()}：${t.title}`);
+  if (VAULT_NAME) {
+    $("c-note").removeAttribute("target");
+    $("c-note").removeAttribute("rel");
+  } else {
+    $("c-note").target = "_blank";
+    $("c-note").rel = "noopener";
+  }
+  document.getElementById("card").classList.add("show");
+  document.querySelectorAll(".trip-item").forEach(el => el.classList.toggle("active", el.dataset.note === t.notePath));
+}
+function hideCard() {
+  document.getElementById("card").classList.remove("show");
+  document.querySelectorAll(".trip-item").forEach(el => el.classList.remove("active"));
+}
+</script>
+</body>
+</html>

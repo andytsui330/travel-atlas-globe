@@ -1,0 +1,12 @@
+# 個人 Obsidian vault 名稱與產出檔不進公開版本庫。
+globe/globe.config.local.js
+globe/globe.html
+globe/textures.js
+globe/trips.js
+globe/flags.js
+node_modules/
+.env
+
+# 常見系統檔案
+.DS_Store
+Thumbs.db

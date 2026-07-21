@@ -1,0 +1,57 @@
+filters:
+  and:
+    - file.inFolder("trips")
+    - file.ext == "md"
+formulas:
+  cover_img: image(file.folder + "/" + cover)
+  period: if(date_start, date_start + " ~ " + date_end, "")
+properties:
+  title:
+    displayName: 旅行
+  country:
+    displayName: 國家
+  city:
+    displayName: 城市
+  date_start:
+    displayName: 出發
+  date_end:
+    displayName: 回程
+  days:
+    displayName: 天數
+  status:
+    displayName: 狀態
+  companions:
+    displayName: 同行
+  cost_total:
+    displayName: 花費
+  currency:
+    displayName: 幣別
+  highlight:
+    displayName: 亮點
+  formula.cover_img:
+    displayName: 封面
+  formula.period:
+    displayName: 日期
+views:
+  - type: cards
+    name: 海報牆
+    order:
+      - formula.cover_img
+      - title
+      - country
+      - formula.period
+      - status
+  - type: table
+    name: 資料表
+    order:
+      - title
+      - country
+      - city
+      - date_start
+      - date_end
+      - days
+      - status
+      - companions
+      - cost_total
+      - currency
+      - highlight
