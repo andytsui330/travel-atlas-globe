@@ -23,11 +23,13 @@
 - README、安裝規格與 Obsidian 指南已補上 Bookmarks 捷徑及 Advanced Tables、Homepage、Dataview／Bases、Iconize、Notebook Navigator 等選用增強，並要求安裝 AI 不得擅自啟用。
 - v0.1 公開來源已完成發布前精確檔案審查；本機 vault 設定與所有建置產物均未納入提交。
 - 已由公開版虛構東京資料輸出兩張不含個資的成品截圖；主畫面加入 README，卡片畫面保留作為社群素材。
+- 正式示範影片已歸檔至 `docs/media/travel-atlas-globe-demo-12s.mp4`，並連同截圖推送到公開 repo。
+- Threads 社群貼文已發布。
+- 已由全新 coding-agent 對話僅提供 GitHub URL，成功安裝瀏覽器版至空白資料夾 `D:\Test`；Node.js v24.12.0、`npm run build`、`npm run verify` 全部 PASS，且人工確認地球儀功能正常。
 
-## 下一步
+## v0.1 結案狀態
 
-1. 用另一個乾淨 coding-agent session，只提供 GitHub URL 與安裝要求，完成真正的 AI 安裝演練。
-2. 完成社群素材與 Threads、IG Reels／限時動態文案人工定稿。
+v0.1 已結案，可作為公開作品集素材。瀏覽器版已完成全新 Agent 安裝驗證；Obsidian 模式已人工驗收，但尚未做「全新 Agent 安裝到全新 Obsidian Vault」的獨立演練，列為非阻擋的後續回歸測試。
 
 ## 後續版本候選
 
