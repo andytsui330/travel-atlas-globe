@@ -33,7 +33,7 @@
 
 ## 公開內容
 
-- [ ] README 有最新且不含個資的成品截圖。
+- [x] README 有最新且不含個資的成品截圖。
 - [ ] README、INSTALL、Obsidian、Usage、Structure、Troubleshooting 互相連結正確。
 - [ ] `AGENTS.md` 與 `CLAUDE.md` 指向同一份安裝規格。
 - [ ] 用另一個乾淨 coding-agent session，只提供 GitHub URL 與安裝要求，完成一次安裝演練。

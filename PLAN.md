@@ -22,11 +22,12 @@
 - Windows Edge 與 Obsidian 1.12.7＋HTML Reader 1.0.15 的 v0.1 人工驗收完成；外層頁面捲軸已修正，並加入自動防回歸檢查。
 - README、安裝規格與 Obsidian 指南已補上 Bookmarks 捷徑及 Advanced Tables、Homepage、Dataview／Bases、Iconize、Notebook Navigator 等選用增強，並要求安裝 AI 不得擅自啟用。
 - v0.1 公開來源已完成發布前精確檔案審查；本機 vault 設定與所有建置產物均未納入提交。
+- 已由公開版虛構東京資料輸出兩張不含個資的成品截圖；主畫面加入 README，卡片畫面保留作為社群素材。
 
 ## 下一步
 
 1. 用另一個乾淨 coding-agent session，只提供 GitHub URL 與安裝要求，完成真正的 AI 安裝演練。
-2. 安裝演練通過後，再補上不含個資的 README 截圖，並錄製／截取公開版素材、撰寫 Threads 與 IG Reels 文案。
+2. 完成社群素材與 Threads、IG Reels／限時動態文案人工定稿。
 
 ## 後續版本候選
 

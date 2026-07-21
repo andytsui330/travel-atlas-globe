@@ -2,6 +2,8 @@
 
 把 Markdown 旅行筆記變成一顆可離線使用的 3D 足跡地球儀。支援直接用瀏覽器開啟，也能放進 Obsidian vault，透過 HTML Reader 在 Obsidian 分頁內操作。
 
+![Travel Atlas Globe v0.1](docs/images/travel-atlas-globe-v0.1.png)
+
 > 目前為 v0.1 初版。已完成 Windows Edge 與 Obsidian 1.12.7＋HTML Reader 1.0.15 實機驗收；其他作業系統與非 Chromium 瀏覽器仍歡迎協助測試。
 
 ## 你會得到什麼？
