@@ -4,6 +4,8 @@
 
 ![Travel Atlas Globe v0.1](docs/images/travel-atlas-globe-v0.1.png)
 
+> 🎬 **30 秒產品展示影片**：[在 Threads 觀看完整影片](https://www.threads.com/@andytsui_1220/post/DhX081VjGcq)
+
 > 目前為 v0.1 初版。已完成 Windows Edge 與 Obsidian 1.12.7＋HTML Reader 1.0.15 實機驗收；其他作業系統與非 Chromium 瀏覽器仍歡迎協助測試。
 
 ## 你會得到什麼？
